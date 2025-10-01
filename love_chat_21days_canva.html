@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>เกมแชทรัก x นำเสนอ — ทฤษฎี 21 วันพิชิตใจเธอ</title>
+<style>
+  :root{
+    --bg:#fff6fa;
+    --card:#ffe9f3;
+    --accent:#ff9ec2;
+    --accent-2:#f7b6d2;
+    --ink:#3a2a2f;
+    --muted:#7a5a63;
+    --good:#2e7d32;
+    --warn:#e65100;
+    --bad:#b71c1c;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Noto Sans", Arial, "Apple Color Emoji", "Segoe UI Emoji";}
+  .app{display:grid;grid-template-columns: 320px 1fr;grid-template-rows:auto 1fr auto;min-height:100vh;}
+  header{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(180deg, #ffd1e4, #ffc4de);border-bottom:2px solid var(--accent);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;font-weight:800;letter-spacing:.2px}
+  header .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button,.btn{border:0;padding:10px 14px;border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 2px 0 rgba(0,0,0,.06);cursor:pointer;font-weight:700}
+  button.primary{background:var(--accent);color:#fff}
+  button.ghost{background:transparent;border:2px solid var(--accent);}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .left{border-right:2px dashed var(--accent-2);padding:12px;background:var(--card);}
+  .panel{display:flex;flex-direction:column;gap:12px;}
+  .card{background:#fff;border:1px solid #f4c6d9;border-radius:16px;padding:14px;box-shadow:0 4px 12px rgba(255,158,194,.15)}
+  .meter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .bar{flex:1;height:10px;background:#ffe3ef;border-radius:999px;overflow:hidden;position:relative}
+  .bar > i{display:block;height:100%;background:var(--accent);width:0%}
+  .bad{background:var(--bad)!important}
+  .warn{background:var(--warn)!important}
+  .good{background:var(--good)!important}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{background:#fff0f6;border:1px solid var(--accent-2);padding:6px 10px;border-radius:999px;font-size:12px}
+  .right{display:grid;grid-template-rows: 1fr auto;position:relative}
+  .stage{padding:16px;overflow:auto}
+  .chat{max-width:820px;margin-inline:auto;display:flex;flex-direction:column;gap:8px}
+  .msg{padding:10px 12px;border-radius:16px;max-width:78%;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .msg.you{align-self:flex-end;background:#ffd7e8}
+  .msg.them{align-self:flex-start;background:#fff}
+  .msg .small{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+  .choices{position:sticky;bottom:0;background:linear-gradient(180deg, transparent, #fff6fa 35%);padding:12px 16px;border-top:1px dashed var(--accent-2)}
+  .choices .grid{display:grid;grid-template-columns: repeat(1,1fr);gap:8px;max-width:820px;margin:0 auto}
+  @media(min-width:720px){ .choices .grid{grid-template-columns: repeat(2,1fr);} }
+  @media(min-width:1024px){ .choices .grid{grid-template-columns: repeat(3,1fr);} }
+  .choice{border:1px solid #f4c6d9;background:#fff;border-radius:12px;padding:10px;text-align:left;cursor:pointer}
+  .choice:hover{background:#fff9fc}
+  .slide-note{font-size:14px;line-height:1.5}
+  .slide-note h3{margin:8px 0 6px 0}
+  .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, monospace;background:#ffeaf3;border:1px solid #f8c2d9;padding:2px 6px;border-radius:6px}
+  footer{grid-column:1/-1;padding:10px 16px;border-top:2px solid var(--accent-2);font-size:12px;background:#fff;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  a{color:#b3126f;text-decoration:none}
+  .pill{padding:2px 8px;border-radius:999px;border:1px solid #f4c6d9;background:#fff;margin-left:6px;font-size:11px}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>เกมแชทรัก x นำเสนอ • ทฤษฎี 21 วัน</h1>
+    <div class="controls">
+      <button class="ghost" id="togglePresenter" title="โหมดผู้บรรยาย (Notes)">โหมดผู้บรรยาย</button>
+      <button id="prevSlide">สไลด์ก่อนหน้า</button>
+      <button class="primary" id="nextSlide">สไลด์ถัดไป</button>
+      <button id="resetBtn" title="เริ่มใหม่ทั้งหมด">เริ่มใหม่</button>
+      <button id="exportBtn" title="บันทึกผลลัพธ์เป็น JSON">ส่งออกผล</button>
+    </div>
+  </header>
+
+  <aside class="left">
+    <div class="panel">
+      <div class="card">
+        <b>พลังสัมพันธ์</b>
+        <div class="meter" title="Connection Points">
+          <span style="font-size:12px">คะแนน</span>
+          <div class="bar"><i id="connBar"></i></div>
+          <span id="connVal" class="pill">0</span>
+        </div>
+        <div class="meter" style="margin-top:6px" title="Respect & Boundaries">
+          <span style="font-size:12px">เคารพ</span>
+          <div class="bar"><i id="respBar" class="good"></i></div>
+          <span id="respVal" class="pill">100</span>
+        </div>
+        <div class="meter" style="margin-top:6px" title="Creepy Meter (ยัดเยียด/เร่งรัด)">
+          <span style="font-size:12px">เสี่ยงพัง</span>
+          <div class="bar"><i id="crpBar" class="warn"></i></div>
+          <span id="crpVal" class="pill">0</span>
+        </div>
+        <div class="tags" style="margin-top:10px">
+          <span class="tag">ชมพูพาสเทล</span>
+          <span class="tag">แชทจำลอง</span>
+          <span class="tag">21 วัน</span>
+          <span class="tag">Canva Embed</span>
+        </div>
+      </div>
+      <div class="card slide-note" id="notes">
+        <h3>สรุปแนวคิด</h3>
+        <ul id="noteList" style="padding-left:18px;margin:0"></ul>
+        <hr style="border:none;border-top:1px dashed #f4c6d9;margin:10px 0">
+        <div class="muted" style="font-size:12px">
+          เนื้อหาจัดทำจากไฟล์สไลด์ของผู้ใช้ “ทฤษฎี 21 วันพิชิตใจเธอ” (อ้างอิงในงานนำเสนอ)
+        </div>
+      </div>
+      <div class="card">
+        <b>ทิปสำหรับผู้นำเสนอ</b>
+        <ol style="padding-left:16px;margin:8px 0">
+          <li>กด <span class="kbd">โหมดผู้บรรยาย</span> เพื่อโชว์สรุปบนเวที</li>
+          <li>ใช้ <span class="kbd">สไลด์ถัดไป</span> ไล่ช่วง 7–7–7 วัน</li>
+          <li>ให้ผู้ชมเลือกตัวเลือกในแชทเพื่อเห็นผลคะแนน</li>
+        </ol>
+      </div>
+    </div>
+  </aside>
+
+  <main class="right">
+    <div class="stage">
+      <div class="chat" id="chat"></div>
+    </div>
+    <div class="choices">
+      <div class="grid" id="choicesGrid"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div>© เกมสาธิตเพื่อการศึกษา – ปรับใช้ใน Canva ผ่านการฝังเว็บไซต์</div>
+    <div class="muted">โครงเรื่อง: 7 วันแรก = ทำความรู้จัก • 8–14 = ใส่ใจ • 15–21 = ทำให้พิเศษ</div>
+  </footer>
+</div>
+
+<script>
+/** -------------------------
+ *  Content from the provided slide (adapted to gameplay)
+ *  ------------------------- */
+const SLIDES = [
+  {
+    key: "intro",
+    title: "ที่มาทฤษฎี 21 วัน",
+    notes: [
+      "แนวคิดจิตวิทยา: ทำสิ่งเดิมสม่ำเสมอ 21 วันเกิดนิสัยใหม่",
+      "นำมาประยุกต์กับความรัก: ทักทุกวัน, สร้างความคุ้นเคย, ใส่ใจเล็กๆ",
+      "สิ่งสำคัญที่สุด: ความจริงใจ"
+    ]
+  },
+  {
+    key: "week1",
+    title: "7 วันแรก: ทำให้เขารู้จักเรา",
+    notes: [
+      "โฟกัส: สร้างการสื่อสาร",
+      "เป้าหมาย: บรรยากาศสบายๆ ไม่เร่งรัด",
+      "ตัวอย่าง: ทักทายสั้นๆ, แชร์สิ่งที่สนใจร่วมกัน"
+    ]
+  },
+  {
+    key: "week2",
+    title: "วันที่ 8–14: แสดงความใส่ใจ",
+    notes: [
+      "โฟกัส: ฟัง พูดคุย แชร์สิ่งที่ชอบ",
+      "เป้าหมาย: ค่อยๆ ลึกขึ้นอย่างเป็นธรรมชาติ",
+      "ตัวอย่าง: จำรายละเอียดที่เขาเล่า ถามไถ่แบบพอดี"
+    ]
+  },
+  {
+    key: "week3",
+    title: "วันที่ 15–21: ทำให้เขารู้สึกพิเศษ",
+    notes: [
+      "โฟกัส: ของเล็กๆ น้อยๆ และคำให้กำลังใจ",
+      "เป้าหมาย: ให้รู้สึกว่ามีคุณค่าสำหรับเรา",
+      "ตัวอย่าง: การ์ดสั้นๆ, เพลงที่คิดถึงเขา"
+    ]
+  },
+  {
+    key: "warning",
+    title: "ข้อควรระวัง",
+    notes: [
+      "อย่าฝืนจนอีกฝ่ายอึดอัด",
+      "ความรักไม่ได้วัดกันที่ 21 วันเสมอไป",
+      "เคารพขอบเขต และความจริงใจมาก่อนกลยุทธ์"
+    ]
+  },
+  {
+    key: "summary",
+    title: "สรุป",
+    notes: [
+      "สื่อสาร + ใส่ใจอย่างต่อเนื่อง คือแกนหลัก",
+      "21 วัน = โครงช่วยมีวินัย ไม่ใช่สูตรสำเร็จ",
+      "เคารพซึ่งกันและกันคือหัวใจ"
+    ]
+  }
+];
+
+// Chat script per phase with branching choices
+const PHASES = [
+  { key: "week1", label: "7 วันแรก", dayRange: [1,7], choices: [
+      { text:"ทักสั้นๆ + ชวนคุยเรื่องที่เขาชอบ", conn:+6, resp:+2, creep:0, reply:"เธอชอบดูหนังแนวไหนเหรอ เห็นสตอรี่เมื่อวานน่าสนใจดี 😊" },
+      { text:"ยิงคำถามรัวๆ เกี่ยวกับชีวิตส่วนตัว", conn:+1, resp:-10, creep:+15, reply:"เราอยากรู้จักกันมาก แต่ค่อยๆ ไปดีกว่านะ 😅" },
+      { text:"ส่งมีมตลกเบาๆ", conn:+4, resp:+1, creep:0, reply:"555 น่ารักดีอะ ส่งมาอีกได้นะ" }
+    ]
+  },
+  { key: "week2", label: "วันที่ 8–14", dayRange: [8,14], choices: [
+      { text:"ทวนสิ่งที่เขาเล่า + ถามไถ่พอดี", conn:+7, resp:+3, creep:0, reply:"ดีใจที่จำได้ 😊 วันนี้ประชุมผ่านไปโอเคเลย ขอบคุณที่ถามนะ" },
+      { text:"แชทยาวๆ ตอนดึกทุกคืน (กดดัน)", conn:+2, resp:-8, creep:+12, reply:"ช่วงนี้นอนเร็วอะ เดี๋ยวไว้คุยกันอีกทีนะ" },
+      { text:"แชร์เพลง/คลิปที่คิดว่า ‘ใช่’ สำหรับเขา", conn:+5, resp:+1, creep:+2, reply:"เพลงนี้เพราะมาก! ทำไมรู้ใจจัง" }
+    ]
+  },
+  { key: "week3", label: "วันที่ 15–21", dayRange: [15,21], choices: [
+      { text:"โน้ตสั้นๆ ให้กำลังใจ + ของเล็กๆ", conn:+8, resp:+3, creep:+1, reply:"ขอบคุณมากนะ รู้สึกดีขึ้นจริงๆ 🫶" },
+      { text:"ชวนเจอทันทีแบบเร่งรัด", conn:+1, resp:-12, creep:+18, reply:"ขอช้าๆ นิดนึงได้ไหม ยังไม่สะดวกนะ" },
+      { text:"ขอบคุณที่คุยกันเสมอ + เปิดเผยความรู้สึกพอดี", conn:+6, resp:+4, creep:+0, reply:"เราก็รู้สึกดีเวลาได้คุยเหมือนกัน 🙂" }
+    ]
+  }
+];
+
+// State
+let state = {
+  slideIndex: 0,
+  phaseIndex: 0,
+  day: 1,
+  conn: 0,
+  respect: 100,
+  creepy: 0,
+  log: []
+};
+
+const chatEl = document.getElementById('chat');
+const choicesGrid = document.getElementById('choicesGrid');
+const connBar = document.getElementById('connBar');
+const respBar = document.getElementById('respBar');
+const crpBar = document.getElementById('crpBar');
+const connVal = document.getElementById('connVal');
+const respVal = document.getElementById('respVal');
+const crpVal = document.getElementById('crpVal');
+const noteList = document.getElementById('noteList');
+
+function setNotes(idx){
+  const slide = SLIDES[idx];
+  noteList.innerHTML = '';
+  slide.notes.forEach(n => {
+    const li = document.createElement('li');
+    li.textContent = n;
+    noteList.appendChild(li);
+  });
+}
+
+function addMsg(who, text){
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${who}`;
+  wrap.innerHTML = `${text}<span class="small">Day ${state.day} • ${currentPhase().label}</span>`;
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function currentPhase(){
+  return PHASES[state.phaseIndex];
+}
+
+function renderChoices(){
+  const phase = currentPhase();
+  choicesGrid.innerHTML = '';
+  phase.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = c.text;
+    btn.onclick = () => choose(i);
+    choicesGrid.appendChild(btn);
+  });
+}
+
+function choose(idx){
+  const phase = currentPhase();
+  const choice = phase.choices[idx];
+  // You message
+  addMsg('you', choice.text);
+  // Opponent reply
+  setTimeout(()=> addMsg('them', choice.reply), 200);
+
+  // Update meters
+  state.conn = clamp(state.conn + choice.conn, 0, 100);
+  state.respect = clamp(state.respect + choice.resp, 0, 100);
+  state.creepy = clamp(state.creepy + choice.creep, 0, 100);
+  updateMeters();
+
+  // Log
+  state.log.push({ day: state.day, phase: phase.key, text: choice.text, effects: {conn: choice.conn, respect: choice.resp, creepy: choice.creep} });
+
+  // Progress day
+  state.day += 1;
+  if(state.day > phase.dayRange[1]){
+    // move to next phase if any
+    if(state.phaseIndex < PHASES.length - 1){
+      state.phaseIndex += 1;
+      announcePhase();
+    } else {
+      endGame();
+    }
+  }
+}
+
+function announcePhase(){
+  const phase = currentPhase();
+  addMsg('them', `เข้าสู่ช่วง ${phase.label} ลุยกันต่ออย่างพอดีและจริงใจนะ 💗`);
+  renderChoices();
+}
+
+function endGame(){
+  const verdicts = [];
+  if(state.creepy >= 60) verdicts.push("⚠️ เร่งรัดเกินไป ทำให้อีกฝ่ายรู้สึกอึดอัด");
+  if(state.respect < 60) verdicts.push("⚠️ ความเคารพขอบเขตลดลง ลองช้าลงและรับฟัง");
+  if(state.conn >= 60 && state.respect >= 70 && state.creepy <= 30) verdicts.push("✅ บรรยากาศดี งอกงามได้ต่อด้วยความจริงใจ");
+  if(verdicts.length === 0) verdicts.push("ℹ️ ความสัมพันธ์ยังกลางๆ ลองค่อยๆ ใส่ใจอย่างสม่ำเสมอ");
+
+  const msg = `สรุป 21 วัน: 
+- คะแนนสัมพันธ์: ${state.conn}
+- เคารพขอบเขต: ${state.respect}
+- เสี่ยงพัง: ${state.creepy}
+${verdicts.map(v=>'- '+v).join('\n')}`;
+  addMsg('them', msg.replace(/\n/g,'<br>'));
+  choicesGrid.innerHTML = '<div class="muted">จบเกมแล้ว • กด “เริ่มใหม่” เพื่อทดลองทางเลือกอื่น</div>';
+}
+
+function updateMeters(){
+  connBar.style.width = `${state.conn}%`;
+  respBar.style.width = `${state.respect}%`;
+  crpBar.style.width = `${state.creepy}%`;
+
+  connVal.textContent = state.conn;
+  respVal.textContent = state.respect;
+  crpVal.textContent = state.creepy;
+
+  // color for creepy
+  crpBar.classList.remove('good','warn','bad');
+  if(state.creepy < 30) crpBar.classList.add('good');
+  else if(state.creepy < 60) crpBar.classList.add('warn');
+  else crpBar.classList.add('bad');
+}
+
+function clamp(v, min, max){ return Math.max(min, Math.max(Math.min(v, max), min)); }
+
+// Slides navigation
+function renderSlide(){
+  setNotes(state.slideIndex);
+}
+document.getElementById('nextSlide').onclick = ()=>{
+  state.slideIndex = (state.slideIndex + 1) % SLIDES.length;
+  renderSlide();
+};
+document.getElementById('prevSlide').onclick = ()=>{
+  state.slideIndex = (state.slideIndex - 1 + SLIDES.length) % SLIDES.length;
+  renderSlide();
+};
+
+document.getElementById('togglePresenter').onclick = ()=>{
+  const panel = document.getElementById('notes');
+  if(panel.style.display === 'none'){ panel.style.display = ''; }
+  else { panel.style.display = 'none'; }
+};
+
+document.getElementById('resetBtn').onclick = ()=>{
+  state = { slideIndex: 0, phaseIndex: 0, day: 1, conn: 0, respect: 100, creepy: 0, log: [] };
+  chatEl.innerHTML = '';
+  renderSlide();
+  introScript();
+  renderChoices();
+  updateMeters();
+};
+
+document.getElementById('exportBtn').onclick = ()=>{
+  const data = {
+    finished: state.day > 21 || state.phaseIndex === PHASES.length-1,
+    log: state.log,
+    scores: { connection: state.conn, respect: state.respect, creepy: state.creepy }
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'love-chat-21days-results.json';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+function introScript(){
+  addMsg('them', 'สวัสดี 🙂 มาทดลอง “ทฤษฎี 21 วันพิชิตใจเธอ” กันไหม');
+  addMsg('them', 'เป้าหมายคือสื่อสารและใส่ใจอย่างพอดี เคารพขอบเขต และค่อยๆ สร้างความคุ้นเคย 💗');
+  addMsg('them', 'เริ่มที่ช่วง 7 วันแรกก่อนเลย!');
+}
+
+// Init
+renderSlide();
+introScript();
+renderChoices();
+updateMeters();
+</script>
+</body>
+</html>
